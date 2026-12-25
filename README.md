@@ -1,0 +1,84 @@
+# Convox
+
+Two people who do not share a language, on one live call. Each speaks their own language and
+hears the other person in it.
+
+A Hindi-speaking tenant and a Kannada-speaking landlord. A doctor and a patient from another
+state. One of them opens Convox, sends a link, and they talk. No app, no phone number.
+
+Built for the Sarvam AI Year-End Hackathon, December 25–30, 2026. **Work in progress.**
+
+## It checks itself before it speaks
+
+A wrong translation that sounds confident is worse than none. While building this we saw
+"Can you help me?" turn into "Can I help you?", and a medicine "tablet" turn into a "plate". So
+every translation is checked first:
+
+1. **Numbers.** Prices, dates and codes must survive unchanged, and are highlighted for both people.
+2. **Meaning.** Sarvam Prism scores whether the translation is faithful: same meaning, same person
+   doing the action, nothing reversed or dropped.
+3. **Second try.** If either check fails, another translator has a go.
+4. **Honesty.** If that fails too, both people are told to check the numbers or rephrase.
+
+In a small hand-made test, Prism passed 4 of 4 good translations and caught 3 of 4 bad ones,
+including a dropped "do not" in a medicine warning. It missed the "plate". It lowers the risk; it
+does not remove it.
+
+## What happens in a turn
+
+```
+microphone ─► pause found ─► Saaras v4 ─► Sarvam 105B ─► Prism check ─► Bulbul ─► other person
+                             (listen)     (translate)        │          (speak)
+                                    └────► Prism: feeling ───┼──────────────▲
+                                                             └─► Mayura, if not trusted
+```
+
+| Sarvam product | Used for | Code |
+|---|---|---|
+| Saaras v4 | Speech to text | `transcribe` |
+| Sarvam 105B | Translation | `_translate_105b` |
+| Sarvam Prism | Is the translation faithful? Which feeling do the words express? | `_doubt`, `feeling` |
+| Mayura | Second translator when the first is not trusted | `_translate_mayura` |
+| Bulbul | The voice, streamed as it is made | `speak` |
+
+All of it is in [`convox/sarvam.py`](convox/sarvam.py).
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/) and a Sarvam API key.
+
+```bash
+git clone https://github.com/rohansx/convox-sarvam && cd convox-sarvam
+cp .env.example .env        # put your key in it
+uv run --env-file .env uvicorn convox.app:create_app --factory --port 8000
+```
+
+Open http://localhost:8000. Browsers only allow the microphone on `localhost` or HTTPS, so to call
+from two devices put it behind HTTPS. Use headphones if both people are in the same room.
+
+No second person or microphone? This plays a short Hindi–Kannada call through your server:
+
+```bash
+uv run --env-file .env python simulate.py http://localhost:8000
+```
+
+Tests need no key: `uv run pytest`
+
+## Limits
+
+- Hindi, Kannada and English so far.
+- Turns, not talking over each other: it translates when you pause for 0.7 seconds.
+- Speech is found by loudness, so a noisy street will confuse it.
+- The feeling comes from the words, not from the tone of voice.
+- Audio and text go to Sarvam AI to be processed. This server keeps calls in memory only and does
+  not save them.
+- Anyone who can open the server can spend its credits, so calls are capped by length, number and
+  day. See `.env.example`.
+
+## What existed before the hackathon
+
+Convox is an existing, closed-source product by the same author. This repository is a separate,
+smaller open-source version written during the hackathon. The pause detector was adapted from the
+author's MIT-licensed [convox-twilio](https://github.com/rohansx/convox-twilio).
+
+MIT licence.

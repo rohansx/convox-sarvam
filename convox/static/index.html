@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convox: talk across languages</title>
+<meta name="description" content="A live call where each person speaks and hears their own language.">
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f5f7f4; --ink: #10231c; --soft: #52645c; --line: #cfd8d1;
+  --me: #0b6e4f; --them: #a81e63; --warn: #8a4b00; --warn-bg: #fff0d6;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; min-height: 100dvh; background: var(--paper); color: var(--ink);
+  font: 1.0625rem/1.55 "Noto Sans", "Noto Sans Devanagari", "Noto Sans Kannada", system-ui, sans-serif;
+}
+main { max-width: 42rem; margin: 0 auto; padding: 1.25rem 1.25rem 7rem; }
+.brand { font-weight: 700; letter-spacing: -.01em; margin: 0; }
+h1 { font-size: clamp(1.9rem, 6.5vw, 3rem); line-height: 1.18; letter-spacing: -.02em; margin: 2.5rem 0 .75rem; text-wrap: balance; }
+.lead { color: var(--soft); margin: 0 0 2rem; max-width: 34rem; }
+fieldset { border: 0; padding: 0; margin: 0 0 1.5rem; }
+legend { font-weight: 600; padding: 0; margin-bottom: .5rem; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .5rem; }
+.choices label { position: relative; cursor: pointer; }
+.choices input { position: absolute; opacity: 0; inset: 0; }
+.choices span { display: block; text-align: center; padding: .8rem .5rem; border: 2px solid var(--line); border-radius: .6rem; background: #fff; font-weight: 600; }
+.choices input:checked + span { border-color: var(--me); background: var(--me); color: #fff; }
+.choices input:focus-visible + span, button:focus-visible { outline: 3px solid var(--them); outline-offset: 2px; }
+button { font: inherit; font-weight: 600; border-radius: .6rem; padding: .8rem 1.25rem; border: 2px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; min-height: 3rem; }
+button.main { background: var(--ink); color: #fff; width: 100%; }
+button:disabled { opacity: .55; cursor: default; }
+.note { color: var(--soft); font-size: .95rem; }
+.error { color: #9c1c1c; font-weight: 600; }
+#status { font-weight: 600; margin: 1.5rem 0 1rem; min-height: 1.6em; }
+#invite { border: 2px dashed var(--line); border-radius: .75rem; padding: 1rem; margin-bottom: 1.5rem; }
+#invite p { margin: 0 0 .75rem; }
+#invite code { display: block; overflow-wrap: anywhere; margin-bottom: .75rem; font-size: .95rem; }
+#captions { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; }
+#captions li { border-inline-start: 4px solid var(--them); padding-inline-start: .9rem; }
+#captions li.mine { border-color: var(--me); }
+#captions p { margin: 0; overflow-wrap: anywhere; }
+.big { font-size: 1.4rem; line-height: 1.4; font-weight: 600; }
+.mine .big { font-size: 1.1rem; font-weight: 500; }
+.small { color: var(--soft); }
+.who { font-size: .9rem; font-weight: 600; color: var(--them); }
+.mine .who { color: var(--me); }
+mark { background: #ffe08a; color: inherit; padding: 0 .15em; border-radius: .2em; }
+.check { background: var(--warn-bg); color: var(--warn); font-weight: 600; padding: .35rem .6rem; border-radius: .4rem; margin-top: .4rem !important; display: inline-block; }
+.bar { position: fixed; inset: auto 0 0; background: var(--paper); border-top: 1px solid var(--line); padding: .75rem 1.25rem calc(.75rem + env(safe-area-inset-bottom)); }
+.bar div { max-width: 42rem; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.bar .end { background: #9c1c1c; border-color: #9c1c1c; color: #fff; }
+</style>
+</head>
+<body>
+<main>
+  <p class="brand">Convox</p>
+
+  <form id="setup">
+    <h1 data-t="title"></h1>
+    <p class="lead" data-t="lead"></p>
+    <fieldset>
+      <legend data-t="speak"></legend>
+      <div class="choices">
+        <label><input type="radio" name="lang" value="hi-IN"><span lang="hi">हिन्दी</span></label>
+        <label><input type="radio" name="lang" value="kn-IN"><span lang="kn">ಕನ್ನಡ</span></label>
+        <label><input type="radio" name="lang" value="en-IN" checked><span lang="en">English</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend data-t="voice"></legend>
+      <div class="choices">
+        <label><input type="radio" name="voice" value="woman" checked><span data-t="woman"></span></label>
+        <label><input type="radio" name="voice" value="man"><span data-t="man"></span></label>
+      </div>
+    </fieldset>
+    <button class="main" id="start"></button>
+    <p class="error" id="error" role="alert"></p>
+    <p class="note" data-t="privacy"></p>
+  </form>
+
+  <section id="call" hidden>
+    <p id="status" role="status"></p>
+    <div id="invite">
+      <p data-t="invite"></p>
+      <code id="link"></code>
+      <button id="share" type="button" data-t="share"></button>
+    </div>
+    <ol id="captions" aria-live="polite"></ol>
+  </section>
+</main>
+<div class="bar" id="bar" hidden><div>
+  <button id="mute" type="button" aria-pressed="false" data-t="mute"></button>
+  <button id="end" type="button" class="end" data-t="end"></button>
+</div></div>
+
+<script>
+const TEXT = {
+  "en-IN": {
+    title: "Talk to someone who speaks another language",
+    lead: "Start a call and send the link. You each speak your own language, and hear the other person in it.",
+    speak: "I speak", voice: "The voice the other person hears for me", woman: "Woman's voice", man: "Man's voice",
+    start: "Start a call", join: "Join the call", connecting: "Connecting…",
+    privacy: "The voices are made by AI. What you say is sent to Sarvam AI to be translated. This server does not save it.",
+    invite: "Send this link to the other person. The call starts when they open it.",
+    share: "Share link", copied: "Link copied", mute: "Mute", unmute: "Unmute", end: "End call",
+    waiting: "Waiting for the other person", ready: "Connected. Speak normally, then pause.",
+    speaking: "They are speaking", translating: "Translating", missed: "That part was missed. Please say it again.",
+    you: "You", them: "Them", numbers: "Check the numbers with each other", meaning: "This may be translated wrongly. Say it another way.",
+    happy: "happy", sad: "sad", angry: "upset", fear: "worried",
+    mic: "Convox needs your microphone. Allow it in the browser and try again.",
+    busy: "All lines are busy. Please try again in a few minutes.", gone: "This call has ended. Start a new one.",
+    full: "Two people are already in this call.", time: "The call reached its time limit.", lost: "The connection dropped. Join again.",
+  },
+  "hi-IN": {
+    title: "दूसरी भाषा बोलने वाले से बात कीजिए",
+    lead: "कॉल शुरू कीजिए और लिंक भेजिए। दोनों अपनी-अपनी भाषा में बोलेंगे और सामने वाले को अपनी भाषा में सुनेंगे।",
+    speak: "मैं बोलता/बोलती हूँ", voice: "सामने वाले को मेरी आवाज़ ऐसी सुनाई दे", woman: "महिला की आवाज़", man: "पुरुष की आवाज़",
+    start: "कॉल शुरू करें", join: "कॉल में जुड़ें", connecting: "जोड़ रहे हैं…",
+    privacy: "आवाज़ें AI से बनी हैं। आपकी बात अनुवाद के लिए Sarvam AI को भेजी जाती है। यह सर्वर उसे सेव नहीं करता।",
+    invite: "यह लिंक सामने वाले को भेजिए। उनके खोलते ही कॉल शुरू हो जाएगी।",
+    share: "लिंक भेजें", copied: "लिंक कॉपी हो गया", mute: "माइक बंद करें", unmute: "माइक चालू करें", end: "कॉल खत्म करें",
+    waiting: "सामने वाले का इंतज़ार है", ready: "जुड़ गए। आराम से बोलिए, फिर थोड़ा रुकिए।",
+    speaking: "सामने वाला बोल रहा है", translating: "अनुवाद हो रहा है", missed: "वह हिस्सा छूट गया। कृपया फिर से कहिए।",
+    you: "आप", them: "सामने वाला", numbers: "नंबर एक-दूसरे से पक्का कर लीजिए", meaning: "इसका अनुवाद गलत हो सकता है। दूसरे शब्दों में कहिए।",
+    happy: "खुश", sad: "दुखी", angry: "नाराज़", fear: "चिंतित",
+    mic: "Convox को माइक चाहिए। ब्राउज़र में अनुमति देकर फिर कोशिश कीजिए।",
+    busy: "सभी लाइनें व्यस्त हैं। कुछ मिनट बाद कोशिश कीजिए।", gone: "यह कॉल खत्म हो चुकी है। नई कॉल शुरू कीजिए।",
+    full: "इस कॉल में पहले से दो लोग हैं।", time: "कॉल का समय पूरा हो गया।", lost: "कनेक्शन टूट गया। फिर से जुड़िए।",
+  },
+  "kn-IN": {
+    title: "ಬೇರೆ ಭಾಷೆ ಮಾತನಾಡುವವರ ಜೊತೆ ಮಾತನಾಡಿ",
+    lead: "ಕರೆ ಶುರು ಮಾಡಿ, ಲಿಂಕ್ ಕಳುಹಿಸಿ. ಇಬ್ಬರೂ ತಮ್ಮ ತಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಮಾತನಾಡಿ, ತಮ್ಮ ಭಾಷೆಯಲ್ಲೇ ಕೇಳಬಹುದು.",
+    speak: "ನಾನು ಮಾತನಾಡುವ ಭಾಷೆ", voice: "ಅವರಿಗೆ ಕೇಳಿಸುವ ನನ್ನ ಧ್ವನಿ", woman: "ಹೆಣ್ಣಿನ ಧ್ವನಿ", man: "ಗಂಡಿನ ಧ್ವನಿ",
+    start: "ಕರೆ ಶುರು ಮಾಡಿ", join: "ಕರೆಗೆ ಸೇರಿ", connecting: "ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ…",
+    privacy: "ಧ್ವನಿಗಳನ್ನು AI ರಚಿಸುತ್ತದೆ. ನಿಮ್ಮ ಮಾತನ್ನು ಅನುವಾದಕ್ಕಾಗಿ Sarvam AI ಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಈ ಸರ್ವರ್ ಅದನ್ನು ಉಳಿಸುವುದಿಲ್ಲ.",
+    invite: "ಈ ಲಿಂಕ್ ಅವರಿಗೆ ಕಳುಹಿಸಿ. ಅವರು ತೆರೆದ ಕೂಡಲೇ ಕರೆ ಶುರುವಾಗುತ್ತದೆ.",
+    share: "ಲಿಂಕ್ ಕಳುಹಿಸಿ", copied: "ಲಿಂಕ್ ಕಾಪಿ ಆಗಿದೆ", mute: "ಮೈಕ್ ಆಫ್ ಮಾಡಿ", unmute: "ಮೈಕ್ ಆನ್ ಮಾಡಿ", end: "ಕರೆ ಮುಗಿಸಿ",
+    waiting: "ಅವರಿಗಾಗಿ ಕಾಯುತ್ತಿದ್ದೇವೆ", ready: "ಸಂಪರ್ಕವಾಗಿದೆ. ಸಹಜವಾಗಿ ಮಾತನಾಡಿ, ನಂತರ ಸ್ವಲ್ಪ ನಿಲ್ಲಿಸಿ.",
+    speaking: "ಅವರು ಮಾತನಾಡುತ್ತಿದ್ದಾರೆ", translating: "ಅನುವಾದವಾಗುತ್ತಿದೆ", missed: "ಆ ಭಾಗ ತಪ್ಪಿಹೋಯಿತು. ದಯವಿಟ್ಟು ಮತ್ತೆ ಹೇಳಿ.",
+    you: "ನೀವು", them: "ಅವರು", numbers: "ಸಂಖ್ಯೆಗಳನ್ನು ಇಬ್ಬರೂ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ", meaning: "ಇದರ ಅನುವಾದ ತಪ್ಪಿರಬಹುದು. ಬೇರೆ ರೀತಿಯಲ್ಲಿ ಹೇಳಿ.",
+    happy: "ಸಂತೋಷ", sad: "ದುಃಖ", angry: "ಕೋಪ", fear: "ಆತಂಕ",
+    mic: "Convox ಗೆ ಮೈಕ್ ಬೇಕು. ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಅನುಮತಿ ನೀಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    busy: "ಎಲ್ಲಾ ಲೈನ್‌ಗಳು ಬ್ಯುಸಿ ಇವೆ. ಕೆಲವು ನಿಮಿಷಗಳ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.", gone: "ಈ ಕರೆ ಮುಗಿದಿದೆ. ಹೊಸ ಕರೆ ಶುರು ಮಾಡಿ.",
+    full: "ಈ ಕರೆಯಲ್ಲಿ ಈಗಾಗಲೇ ಇಬ್ಬರಿದ್ದಾರೆ.", time: "ಕರೆಯ ಸಮಯ ಮುಗಿದಿದೆ.", lost: "ಸಂಪರ್ಕ ಕಡಿದುಹೋಯಿತು. ಮತ್ತೆ ಸೇರಿ.",
+  },
+};
+const CLOSED = { 4404: "gone", 4409: "full", 4410: "time" };
+const $ = (id) => document.getElementById(id);
+let room = location.pathname.match(/^\/c\/([\w-]+)$/)?.[1];
+let lang = "en-IN", ws, audio, stream, muted = false, playUntil = 0;
+const t = (key) => TEXT[lang][key];
+
+function paint() {
+  document.documentElement.lang = lang.slice(0, 2);
+  document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
+  $("start").textContent = t(room ? "join" : "start");
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+// Numbers are what people get wrong, so make them stand out.
+function withNumbers(node, text) {
+  text.split(/(\p{Nd}+(?:[.,:]\p{Nd}+)*)/u).forEach((part, i) => {
+    node.append(i % 2 ? Object.assign(document.createElement("mark"), { textContent: part }) : part);
+  });
+  return node;
+}
+
+function caption(m) {
+  const li = el("li", m.mine ? "mine" : "");
+  const feeling = m.feeling !== "neutral" ? ` · ${t(m.feeling)}` : "";
+  li.append(
+    el("p", "who", t(m.mine ? "you" : "them") + feeling),
+    withNumbers(el("p", "big"), m.mine ? m.said : m.translated),
+    withNumbers(el("p", "small"), m.mine ? m.translated : m.said),
+  );
+  if (m.doubt) li.append(el("p", "check", t(m.doubt)));
+  $("captions").append(li);
+  li.scrollIntoView({ block: "end", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+function play(buffer) {
+  const pcm = new Int16Array(buffer);
+  const clip = audio.createBuffer(1, pcm.length, 24000);
+  const out = clip.getChannelData(0);
+  for (let i = 0; i < pcm.length; i++) out[i] = pcm[i] / 32768;
+  const source = audio.createBufferSource();
+  source.buffer = clip;
+  source.connect(audio.destination);
+  playUntil = Math.max(playUntil, audio.currentTime + 0.08); // a little slack hides network jitter
+  source.start(playUntil);
+  playUntil += clip.duration;
+}
+
+function receive({ data }) {
+  if (data instanceof ArrayBuffer) return play(data);
+  const m = JSON.parse(data);
+  if (m.type === "room") {
+    $("invite").hidden = Boolean(m.other);
+    $("status").textContent = t(m.other ? "ready" : "waiting");
+  }
+  if (m.type === "speaking") $("status").textContent = t(m.active ? "speaking" : "translating");
+  if (m.type === "heard") $("status").textContent = t("translating");
+  if (m.type === "missed") $("status").textContent = t("missed");
+  if (m.type === "caption") { $("status").textContent = t("ready"); caption(m); }
+}
+
+function hangUp(message = "") {
+  if (ws) ws.onclose = null;
+  ws?.close();
+  stream?.getTracks().forEach((track) => track.stop());
+  audio?.close();
+  ws = audio = stream = undefined;
+  playUntil = 0;
+  muted = false;
+  $("mute").setAttribute("aria-pressed", false);
+  $("call").hidden = $("bar").hidden = true;
+  $("setup").hidden = $("start").disabled = false;
+  $("error").textContent = message;
+  paint();
+}
+
+async function start(event) {
+  event.preventDefault();
+  $("start").disabled = true;
+  $("start").textContent = t("connecting");
+  $("error").textContent = "";
+  try {
+    audio = new AudioContext(); // must be created inside the tap, or phones stay silent
+    audio.resume();
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+    await audio.audioWorklet.addModule("/mic.js");
+  } catch {
+    return hangUp(t("mic"));
+  }
+  if (!room) {
+    const r = await fetch("/rooms", { method: "POST" }).catch(() => null);
+    if (!r?.ok) return hangUp(t("busy"));
+    room = (await r.json()).id;
+    history.replaceState(null, "", `/c/${room}`);
+  }
+  $("link").textContent = location.href;
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/${room}`);
+  ws.binaryType = "arraybuffer";
+  ws.onmessage = receive;
+  ws.onclose = ({ code }) => {
+    if (code === 4404 || code === 4410) { room = undefined; history.replaceState(null, "", "/"); }
+    hangUp(t(CLOSED[code] ?? "lost"));
+  };
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ lang, voice: new FormData($("setup")).get("voice") }));
+    const mic = new AudioWorkletNode(audio, "mic", { numberOfOutputs: 0, channelCount: 1, channelCountMode: "explicit" });
+    // While muted, send silence so a half-finished sentence still ends.
+    mic.port.onmessage = ({ data }) => {
+      if (ws?.readyState === WebSocket.OPEN) ws.send(muted ? new ArrayBuffer(data.byteLength) : data);
+    };
+    audio.createMediaStreamSource(stream).connect(mic);
+    $("setup").hidden = true;
+    $("call").hidden = $("bar").hidden = false;
+    $("captions").replaceChildren();
+  };
+}
+
+$("setup").addEventListener("submit", start);
+$("setup").addEventListener("change", () => { lang = new FormData($("setup")).get("lang"); paint(); });
+$("end").addEventListener("click", () => hangUp());
+$("mute").addEventListener("click", () => {
+  muted = !muted;
+  $("mute").setAttribute("aria-pressed", muted);
+  $("mute").textContent = t(muted ? "unmute" : "mute");
+});
+$("share").addEventListener("click", async () => {
+  try {
+    if (navigator.share) await navigator.share({ url: location.href });
+    else { await navigator.clipboard.writeText(location.href); $("share").textContent = t("copied"); }
+  } catch { /* the person closed the share sheet; the link is on screen anyway */ }
+});
+const phoneLang = navigator.languages.map((l) => l.slice(0, 2)).find((l) => ["hi", "kn", "en"].includes(l));
+if (phoneLang) {
+  lang = `${phoneLang}-IN`;
+  document.querySelector(`input[value="${lang}"]`).checked = true;
+}
+paint();
+</script>
+</body>
+</html>
