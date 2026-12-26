@@ -1,7 +1,7 @@
 [project]
 name = "convox-sarvam"
 version = "0.1.0"
-description = "Two people, two languages, one live call. Built on Sarvam AI."
+description = "Convox: a live interpreter for rider and customer calls. Built on Sarvam AI."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"

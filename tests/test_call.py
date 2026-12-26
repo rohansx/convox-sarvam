@@ -85,8 +85,11 @@ def say_something(ws: Any) -> None:
 def test_each_person_hears_the_other_in_their_own_language(
     client: TestClient, fake: FakeSarvam
 ) -> None:
-    room = client.post("/rooms").json()["id"]
-    with client.websocket_connect(f"/ws/{room}") as a, client.websocket_connect(f"/ws/{room}") as b:
+    room = client.post("/call/rooms").json()["id"]
+    with (
+        client.websocket_connect(f"/call/ws/{room}") as a,
+        client.websocket_connect(f"/call/ws/{room}") as b,
+    ):
         hello(a, "hi-IN", "man")
         assert until(a, "room")["other"] is None
         hello(b, "kn-IN")
@@ -107,8 +110,11 @@ def test_each_person_hears_the_other_in_their_own_language(
 
 
 def test_a_failed_turn_does_not_end_the_call(client: TestClient, fake: FakeSarvam) -> None:
-    room = client.post("/rooms").json()["id"]
-    with client.websocket_connect(f"/ws/{room}") as a, client.websocket_connect(f"/ws/{room}") as b:
+    room = client.post("/call/rooms").json()["id"]
+    with (
+        client.websocket_connect(f"/call/ws/{room}") as a,
+        client.websocket_connect(f"/call/ws/{room}") as b,
+    ):
         hello(a, "hi-IN")
         hello(b, "en-IN")
         until(b, "room")
@@ -123,11 +129,11 @@ def test_a_failed_turn_does_not_end_the_call(client: TestClient, fake: FakeSarva
 def test_nothing_is_sent_to_sarvam_while_someone_waits_alone(
     client: TestClient, fake: FakeSarvam
 ) -> None:
-    room = client.post("/rooms").json()["id"]
-    with client.websocket_connect(f"/ws/{room}") as a:
+    room = client.post("/call/rooms").json()["id"]
+    with client.websocket_connect(f"/call/ws/{room}") as a:
         hello(a, "hi-IN")
         say_something(a)
-        with client.websocket_connect(f"/ws/{room}") as b:
+        with client.websocket_connect(f"/call/ws/{room}") as b:
             hello(b, "en-IN")
             until(b, "room")
     assert fake.heard == 0
@@ -141,26 +147,29 @@ def closed_with(ws: Any) -> int:
 
 
 def test_who_is_turned_away(client: TestClient) -> None:
-    with client.websocket_connect("/ws/nope") as ws:
+    with client.websocket_connect("/call/ws/nope") as ws:
         assert closed_with(ws) == 4404
-    room = client.post("/rooms").json()["id"]
+    room = client.post("/call/rooms").json()["id"]
     for bad in ("not json", "[]", '{"lang":"xx","voice":"woman"}', '{"lang":[],"voice":"woman"}'):
-        with client.websocket_connect(f"/ws/{room}") as ws:
+        with client.websocket_connect(f"/call/ws/{room}") as ws:
             ws.send_text(bad)
             assert closed_with(ws) == 4400
-    with client.websocket_connect(f"/ws/{room}") as a, client.websocket_connect(f"/ws/{room}") as b:
+    with (
+        client.websocket_connect(f"/call/ws/{room}") as a,
+        client.websocket_connect(f"/call/ws/{room}") as b,
+    ):
         hello(a, "hi-IN")
         hello(b, "en-IN")
         until(b, "room")
-        with client.websocket_connect(f"/ws/{room}") as third:
+        with client.websocket_connect(f"/call/ws/{room}") as third:
             hello(third, "en-IN")
             assert closed_with(third) == 4409
 
 
 def test_calls_are_limited(client: TestClient) -> None:
-    assert client.post("/rooms").status_code == 200
-    assert client.post("/rooms").status_code == 200
-    assert client.post("/rooms").status_code == 503
+    assert client.post("/call/rooms").status_code == 200
+    assert client.post("/call/rooms").status_code == 200
+    assert client.post("/call/rooms").status_code == 503
 
 
 async def test_an_empty_room_frees_its_line_but_coming_back_restores_the_time(
@@ -193,8 +202,9 @@ async def test_a_phone_cannot_send_audio_forever(fake: FakeSarvam) -> None:
 
 
 def test_pages(client: TestClient) -> None:
-    for path in ("/", "/c/abc", "/mic.js", "/healthz"):
+    for path in ("/", "/call", "/call/abc", "/healthz"):
         assert client.get(path).status_code == 200
+    assert "registerProcessor" in client.get("/call/mic.js").text
 
 
 def test_a_click_is_not_a_turn_and_speech_is() -> None:

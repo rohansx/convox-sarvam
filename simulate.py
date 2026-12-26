@@ -1,4 +1,4 @@
-"""A real call without microphones: speaks lines into a running server and reports the result.
+"""A real rider and customer call without microphones: speaks lines into a running server.
 
     uv run python simulate.py [http://localhost:8000]
 
@@ -20,9 +20,9 @@ from convox.audio import FRAME_BYTES, RATE
 from convox.sarvam import API, VOICES
 
 LINES = [
-    ("hi-IN", "नमस्ते, किराया पंद्रह हज़ार रुपये है और डिपॉज़िट पचास हज़ार।"),
-    ("kn-IN", "ನೀರಿನ ಸಮಸ್ಯೆ ಇದೆ, ದಯವಿಟ್ಟು ಬೇಗ ಯಾರನ್ನಾದರೂ ಕಳುಹಿಸಿ!"),
-    ("hi-IN", "बहुत अच्छा! मैं कल सुबह साढ़े दस बजे आऊँगा।"),
+    ("hi-IN", "नमस्ते, मैं आपका ऑर्डर लेकर गेट नंबर दो पर खड़ा हूँ। कौन सी मंज़िल पर आना है?"),
+    ("kn-IN", "ಮೂರನೇ ಮಹಡಿ, ಮನೆ ನಂಬರ್ 304. ಒಟಿಪಿ 4821."),
+    ("hi-IN", "ठीक है, पाँच मिनट में आता हूँ। बहुत शुक्रिया!"),
 ]
 
 
@@ -62,9 +62,9 @@ async def listen(ws: websockets.ClientConnection, voice_at: list[float]) -> None
 async def main(base: str) -> None:
     async with httpx.AsyncClient(timeout=30) as http:
         pcms = await asyncio.gather(*(speech(http, lang, text) for lang, text in LINES))
-        r = await http.post(f"{base}/rooms")
+        r = await http.post(f"{base}/call/rooms")
         r.raise_for_status()
-    url = f"{base.replace('http', 'ws', 1)}/ws/{r.json()['id']}"
+    url = f"{base.replace('http', 'ws', 1)}/call/ws/{r.json()['id']}"
     async with websockets.connect(url) as hindi, websockets.connect(url) as kannada:
         people = {"hi-IN": hindi, "kn-IN": kannada}
         voice_at: list[float] = []

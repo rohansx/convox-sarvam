@@ -1,10 +1,16 @@
 # Convox
 
-Two people who do not share a language, on one live call. Each speaks their own language and
-hears the other person in it.
+**Speak your language. Be heard in theirs.**
 
-A Hindi-speaking tenant and a Kannada-speaking landlord. A doctor and a patient from another
-state. One of them opens Convox, sends a link, and they talk. No app, no phone number.
+A delivery rider in Bengaluru speaks Hindi. The customer speaks Kannada. "Gate number 2, third
+floor, OTP 4821" does not survive the call, so the order is late or cancelled, though both of them
+wanted it delivered.
+
+Convox is a live interpreter for that call. Each person speaks their own language and hears the
+other in theirs.
+
+**Try it: [convox.ai/call](https://convox.ai/call).** Start a call, send the link to someone else,
+and talk. No app to install. This version runs in the browser, not on phone calls.
 
 Built for the Sarvam AI Year-End Hackathon, December 25–30, 2026. **Work in progress.**
 
@@ -14,7 +20,7 @@ A wrong translation that sounds confident is worse than none. While building thi
 "Can you help me?" turn into "Can I help you?", and a medicine "tablet" turn into a "plate". So
 every translation is checked first:
 
-1. **Numbers.** Prices, dates and codes must survive unchanged, and are highlighted for both people.
+1. **Numbers.** Flat numbers, OTPs and prices must survive unchanged, and are highlighted for both people.
 2. **Meaning.** Sarvam Prism scores whether the translation is faithful: same meaning, same person
    doing the action, nothing reversed or dropped.
 3. **Second try.** If either check fails, another translator has a go.
@@ -53,16 +59,22 @@ cp .env.example .env        # put your key in it
 uv run --env-file .env uvicorn convox.app:create_app --factory --port 8000
 ```
 
-Open http://localhost:8000. Browsers only allow the microphone on `localhost` or HTTPS, so to call
+Open http://localhost:8000/call. Browsers only allow the microphone on `localhost` or HTTPS, so to call
 from two devices put it behind HTTPS. Use headphones if both people are in the same room.
 
-No second person or microphone? This plays a short Hindi–Kannada call through your server:
+No second person or microphone? This plays a short call between a Hindi-speaking rider
+and a Kannada-speaking customer through your server:
 
 ```bash
 uv run --env-file .env python simulate.py http://localhost:8000
 ```
 
 Tests need no key: `uv run pytest`
+
+## Host it
+
+[`deploy/`](deploy) is how it runs on convox.ai: one container behind Traefik, which sends only
+`/call` to it. The rest of the domain stays with the main Convox site.
 
 ## Limits
 
@@ -77,8 +89,8 @@ Tests need no key: `uv run pytest`
 
 ## What existed before the hackathon
 
-Convox is an existing, closed-source product by the same author. This repository is a separate,
-smaller open-source version written during the hackathon. The pause detector was adapted from the
+Convox is an existing, closed-source product by the same author, and convox.ai is its site. This
+repository is a separate, smaller open-source version written during the hackathon. The pause detector was adapted from the
 author's MIT-licensed [convox-twilio](https://github.com/rohansx/convox-twilio).
 
 MIT licence.

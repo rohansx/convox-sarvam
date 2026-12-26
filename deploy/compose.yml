@@ -1,0 +1,25 @@
+# Runs beside the main Convox site on one domain: Traefik sends only /call here.
+# The main site's own router already redirects http to https for the whole domain.
+name: convox-sarvam
+
+services:
+  convox-sarvam:
+    build:
+      context: ..
+      network: host  # this server's docker bridge is too slow for package downloads
+    env_file: ../.env
+    networks: [dokploy-network]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      traefik.http.routers.convox-sarvam.rule: (Host(`convox.ai`) || Host(`www.convox.ai`)) && (Path(`/call`) || PathPrefix(`/call/`))
+      traefik.http.routers.convox-sarvam.priority: "1000"
+      traefik.http.routers.convox-sarvam.entrypoints: websecure
+      traefik.http.routers.convox-sarvam.tls.certresolver: letsencrypt
+      traefik.http.services.convox-sarvam.loadbalancer.server.port: "8000"
+    mem_limit: 512m
+    restart: unless-stopped
+
+networks:
+  dokploy-network:
+    external: true

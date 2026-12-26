@@ -1,4 +1,7 @@
-"""The web server: one page, one endpoint to start a call, one websocket per person."""
+"""The web server: one page, one endpoint to start a call, one websocket per person.
+
+Everything lives under /call, so it can share a domain with the Convox site.
+"""
 
 from __future__ import annotations
 
@@ -12,8 +15,8 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 
 import httpx
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, Response
+from fastapi import APIRouter, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, RedirectResponse, Response
 
 from convox.room import Member, Room, Services
 from convox.sarvam import VOICES, Sarvam
@@ -87,24 +90,30 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
 
     app = FastAPI(title="Convox", lifespan=lifespan, docs_url=None, redoc_url=None)
 
-    @app.get("/")
-    @app.get("/c/{room_id}")
-    async def page(room_id: str = "") -> Response:
-        return FileResponse(STATIC / "index.html")
+    calls = APIRouter(prefix="/call")
 
-    @app.get("/mic.js")
-    async def mic() -> Response:
-        return FileResponse(STATIC / "mic.js", media_type="text/javascript")
+    @app.get("/")
+    async def home() -> Response:
+        return RedirectResponse("/call")
 
     @app.get("/healthz")
     async def health() -> dict[str, bool]:
         return {"ok": True}
 
-    @app.post("/rooms")
+    @calls.get("/mic.js")  # before the page, which would take it for a call id
+    async def mic() -> Response:
+        return FileResponse(STATIC / "mic.js", media_type="text/javascript")
+
+    @calls.get("")
+    @calls.get("/{room_id}")
+    async def page(room_id: str = "") -> Response:
+        return FileResponse(STATIC / "index.html")
+
+    @calls.post("/rooms")
     async def new_room() -> dict[str, str]:
         return {"id": lobby.open()}
 
-    @app.websocket("/ws/{room_id}")
+    @calls.websocket("/ws/{room_id}")
     async def call(ws: WebSocket, room_id: str) -> None:
         await ws.accept()
         room = lobby.get(room_id)
@@ -133,4 +142,5 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
             worker.cancel()
             await room.leave(me)
 
+    app.include_router(calls)
     return app
