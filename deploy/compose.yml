@@ -8,6 +8,8 @@ services:
       context: ..
       network: host  # this server's docker bridge is too slow for package downloads
     env_file: ../.env
+    environment:
+      MAX_ROOMS: "20"  # an abandoned call holds its line for two minutes
     networks: [dokploy-network]
     labels:
       traefik.enable: "true"

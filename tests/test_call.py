@@ -222,6 +222,12 @@ def test_numbers() -> None:
     assert not numbers.changed("किराया 15,000 है", "Rent is 15000")
     assert numbers.changed("OTP 4821", "OTP 421")
     assert not numbers.changed("पंद्रह हज़ार", "15,000")
+    # "3rd floor" may become a word, but no other number may go missing
+    assert not numbers.changed("3ನೇ ಮಹಡಿ, ಮನೆ 304", "तीसरी मंज़िल, घर 304")
+    assert not numbers.changed("तीसरी मंज़िल, घर 304", "3rd floor, flat 304")
+    assert numbers.changed("3ನೇ ಮಹಡಿ, ಮನೆ 304", "4थी मंज़िल, घर 304")
+    assert numbers.changed("3ನೇ ಮಹಡಿ, ಮನೆ 304", "तीसरी मंज़िल")
+    assert numbers.changed("5 मिनट में आता हूँ", "ನಿಮಿಷಗಳಲ್ಲಿ ಬರ್ತೀನಿ")
 
 
 def test_long_text_is_split_without_losing_words() -> None:
