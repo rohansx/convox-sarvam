@@ -211,6 +211,8 @@ select { width: 100%; font: 400 16px var(--sans); color: var(--ink); background:
 .script li b { font-weight: 500; }
 .script li span:last-child { color: var(--ink-2); }
 
+.stage-wrap { scroll-margin-top: 72px; }
+@media (max-height: 900px) { .phones { padding: 24px 0 18px; } .iphone { aspect-ratio: 9 / 16; } }
 @media (max-width: 1000px) { :root { --pw: 250px; } .link { width: 150px; } }
 @media (max-width: 760px) {
   /* one phone, big enough to read: yours. The other half of the call is in its small print. */

@@ -243,7 +243,7 @@ function openCall(code) {
   $("pick").hidden = true;
   $("call").hidden = false;
   show("", "", "", story ? `Calling ${them}` : words("waiting"));
-  scrollTo(0, 0);
+  document.querySelector(".stage-wrap").scrollIntoView(); // the phones, not the heading
   const began = Date.now();
   timer = setInterval(() => {
     const s = Math.floor((Date.now() - began) / 1000);
