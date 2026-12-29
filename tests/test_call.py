@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import struct
 from collections.abc import AsyncIterator, Iterator
 from typing import Any
@@ -16,9 +17,11 @@ from starlette.websockets import WebSocketDisconnect
 from convox import numbers
 from convox.app import create_app
 from convox.audio import FRAME_BYTES, RATE, TurnDetector
+from convox.partner import MAX_LINES
 from convox.room import Room
-from convox.sarvam import Sarvam, split
+from convox.sarvam import IN_ENGLISH, LANGUAGES, SCRIPT, VOICES, Sarvam, split
 from convox.settings import Settings, load
+from convox.stories import STORIES, Story
 
 TONE = b"".join(
     struct.pack("<h", int(8000 * math.sin(2 * math.pi * 300 * i / RATE))) for i in range(RATE)
@@ -32,6 +35,8 @@ class FakeSarvam:
         self.heard = 0
         self.fail_next = False
         self.feeling_down = False
+        self.replies: list[list[tuple[str, str]]] = []
+        self.reply_down = False
 
     async def transcribe(self, pcm: bytes, lang: str) -> str:
         self.heard += 1
@@ -48,8 +53,19 @@ class FakeSarvam:
             raise RuntimeError("Prism is down")
         return "happy"
 
-    async def speak(self, text: str, lang: str, voice: str, feeling: str) -> AsyncIterator[bytes]:
+    async def reply(self, story: Story, history: list[tuple[str, str]]) -> str:
+        self.replies.append(list(history))
+        if self.reply_down:
+            raise RuntimeError("105B is down")
+        return "ಸರಿ, ಬರ್ತೀನಿ"
+
+    async def speak(
+        self, text: str, lang: str, voice: str, feeling: str, rate: int = 24_000
+    ) -> AsyncIterator[bytes]:
         self.spoken.append((text, lang, voice, feeling))
+        if rate == RATE:  # the AI partner's own voice, which has to sound like speech
+            yield TONE
+            return
         yield b"\1\0"
         yield b"\2\0"
 
@@ -67,9 +83,12 @@ def client(fake: FakeSarvam) -> Iterator[TestClient]:
 
 
 def until(ws: Any, kind: str) -> dict[str, Any]:
+    """The next message of this kind, skipping any others and any audio on the way."""
     while True:
-        message = ws.receive_json()
-        if message["type"] == kind:
+        raw = ws.receive()
+        assert raw["type"] == "websocket.send", raw
+        message = json.loads(raw.get("text") or "{}")
+        if message.get("type") == kind:
             return dict(message)
 
 
@@ -166,6 +185,70 @@ def test_who_is_turned_away(client: TestClient) -> None:
             assert closed_with(third) == 4409
 
 
+def test_a_solo_call_is_answered_through_the_interpreter(
+    client: TestClient, fake: FakeSarvam
+) -> None:
+    room = client.post("/call/rooms", json={"story": "auto"}).json()["id"]
+    with client.websocket_connect(f"/call/ws/{room}") as me:
+        hello(me, "hi-IN")
+        assert until(me, "room")["other"] is None
+        assert until(me, "room")["other"] == "kn-IN"
+        assert until(me, "overheard")["who"] == "them"  # the driver, in Kannada
+        caption = until(me, "caption")  # and what Convox made of it
+        assert (caption["mine"], caption["translated"][:5]) == (False, "hi-IN")
+        with client.websocket_connect(f"/call/ws/{room}") as stranger:
+            hello(stranger, "hi-IN")
+            assert closed_with(stranger) == 4409
+
+        say_something(me)
+        assert until(me, "caption")["mine"] is True
+        assert until(me, "voice")["seconds"] >= 0.7
+        assert until(me, "overheard")["who"] == "me"  # my line, as the driver hears it
+        assert until(me, "caption")["mine"] is False  # the driver answered
+        # the partner is told only the translation, never what I really said
+        assert fake.replies[0][-1] == ("them", "kn-IN: rent is 50,000")
+
+        fake.reply_down = True
+        say_something(me)
+        until(me, "missed")
+        for _ in range(MAX_LINES - 3):
+            say_something(me)
+            until(me, "missed")
+        until(me, "done")
+
+
+def test_unknown_calls_and_what_can_be_called(client: TestClient) -> None:
+    assert client.post("/call/rooms", json={"story": "nope"}).status_code == 404
+    listed = client.get("/call/stories").json()
+    assert [s["key"] for s in listed["stories"]] == list(STORIES)
+    assert "persona" not in listed["stories"][0]
+    codes = {x["code"] for x in listed["languages"]}
+    assert codes == set(LANGUAGES) == set(IN_ENGLISH) == set(SCRIPT) == {lang for lang, _ in VOICES}
+
+
+async def test_the_partner_stays_in_their_language_and_speech_waits_its_turn(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def no_wait(_: float) -> None: ...
+
+    monkeypatch.setattr("convox.sarvam.asyncio.sleep", no_wait)
+    says, busy = ["Basavaraj: ಸರಿ\nಇನ್ನೊಂದು", "OK, coming"], [429, 429, 200, 429, 429, 429]
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/text-to-speech/stream":
+            return httpx.Response(busy.pop(0), content=b"\1\2")
+        return httpx.Response(200, json={"choices": [{"message": {"content": says.pop(0)}}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as http:
+        sarvam = Sarvam(http, "key", "m")
+        assert await sarvam.reply(STORIES["auto"], [("them", "ಗೇಟ್ 2")]) == "ಸರಿ"
+        with pytest.raises(ValueError):
+            await sarvam.reply(STORIES["auto"], [("them", "ಗೇಟ್ 2")])
+        assert [c async for c in sarvam.speak("ಸರಿ", "kn-IN", "man", "neutral")] == [b"\1\2"]
+        with pytest.raises(httpx.HTTPStatusError):
+            _ = [c async for c in sarvam.speak("ಸರಿ", "kn-IN", "man", "neutral")]
+
+
 def test_calls_are_limited(client: TestClient) -> None:
     assert client.post("/call/rooms").status_code == 200
     assert client.post("/call/rooms").status_code == 200
@@ -204,7 +287,9 @@ async def test_a_phone_cannot_send_audio_forever(fake: FakeSarvam) -> None:
 def test_pages(client: TestClient) -> None:
     for path in ("/", "/call", "/call/abc", "/healthz"):
         assert client.get(path).status_code == 200
-    assert "registerProcessor" in client.get("/call/mic.js").text
+    page = client.get("/call").text
+    for path in re.findall(r'"(/call/static/[^"?]+)', page) + ["/call/static/mic.js"]:
+        assert client.get(path).status_code == 200, path
 
 
 def test_a_click_is_not_a_turn_and_speech_is() -> None:

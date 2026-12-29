@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 import time
 from collections.abc import AsyncIterator
@@ -10,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from convox.audio import FRAME_BYTES, RATE, TurnDetector
+from convox.stories import Story
 
 log = logging.getLogger("convox")
 
@@ -21,7 +23,10 @@ class Services(Protocol):
     async def transcribe(self, pcm: bytes, lang: str) -> str: ...
     async def translate(self, text: str, src: str, tgt: str) -> tuple[str, str]: ...
     async def feeling(self, text: str) -> str: ...
-    def speak(self, text: str, lang: str, voice: str, feeling: str) -> AsyncIterator[bytes]: ...
+    async def reply(self, story: Story, history: list[tuple[str, str]]) -> str: ...
+    def speak(
+        self, text: str, lang: str, voice: str, feeling: str, rate: int = ...
+    ) -> AsyncIterator[bytes]: ...
 
 
 class Phone(Protocol):
@@ -37,7 +42,7 @@ class Member:
     lang: str
     voice: str
     detector: TurnDetector
-    turns: asyncio.Queue[bytes] = field(
+    turns: asyncio.Queue[tuple[float, bytes]] = field(
         default_factory=lambda: asyncio.Queue(maxsize=MAX_WAITING_TURNS)
     )
     buffer: bytes = b""
@@ -55,9 +60,21 @@ class Member:
         except Exception:
             log.info("could not reach a phone")
 
+    async def overhear(self, who: str, audio: bytes, rate: int) -> None:
+        """Let a solo visitor hear the partner's side: their own voice, or yours as they hear it."""
+        data = base64.b64encode(audio).decode()
+        await self.tell(type="overheard", who=who, rate=rate, audio=data)
+
 
 class Room:
-    def __init__(self, services: Services, max_seconds: int, pause_ms: int = 700) -> None:
+    def __init__(
+        self,
+        services: Services,
+        max_seconds: int,
+        pause_ms: int = 700,
+        story: Story | None = None,
+    ) -> None:
+        self.story = story  # set when the other person is played by AI
         self._services = services
         self._pause_ms = pause_ms
         self._max_seconds = max_seconds
@@ -76,7 +93,7 @@ class Room:
 
     @property
     def full(self) -> bool:
-        return len(self.members) >= 2
+        return len(self.members) >= (1 if self.story else 2)
 
     def other(self, me: Member) -> Member | None:
         return next((m for m in self.members if m is not me), None)
@@ -113,7 +130,7 @@ class Room:
                 continue  # nobody to translate for, so spend nothing
             if utterance:
                 try:
-                    me.turns.put_nowait(utterance)
+                    me.turns.put_nowait((time.monotonic(), utterance))
                 except asyncio.QueueFull:
                     await me.tell(type="missed")
             if me.detector.active != was_active:
@@ -127,18 +144,17 @@ class Room:
     async def interpret(self, me: Member) -> None:
         """Work through one person's turns in order, for as long as they are in the call."""
         while True:
-            utterance = await me.turns.get()
+            ended, utterance = await me.turns.get()
             try:
-                await self._interpret_turn(me, utterance)
+                await self._interpret_turn(me, utterance, ended)
             except Exception:  # one failed turn must not end the call
                 log.exception("a turn failed")
                 await me.tell(type="missed")
 
-    async def _interpret_turn(self, me: Member, utterance: bytes) -> None:
+    async def _interpret_turn(self, me: Member, utterance: bytes, ended: float) -> None:
         other = self.other(me)
         if other is None:
             return
-        started = time.monotonic()
         said = await self._services.transcribe(utterance, me.lang)
         if not said:
             return
@@ -158,8 +174,12 @@ class Room:
         async for audio in self._services.speak(translated, other.lang, me.voice, feeling):
             if first:
                 first = False
-                log.info("turn: voice after %.2f s", time.monotonic() - started)
+                waited = time.monotonic() - ended
+                log.info("turn: voice after %.2f s", waited)
+                # what the speaker lived through, so the pause that ended the turn counts too
+                await me.tell(type="voice", seconds=round(waited + self._pause_ms / 1000, 1))
             await other.play(audio)
+        await other.tell(type="spoken")
 
     async def _feeling(self, text: str) -> str:
         try:

@@ -9,10 +9,17 @@ wanted it delivered.
 Convox is a live interpreter for that call. Each person speaks their own language and hears the
 other in theirs.
 
-**Try it: [convox.ai/call](https://convox.ai/call).** Start a call, send the link to someone else,
-and talk. No app to install. This version runs in the browser, not on phone calls.
+**Try it: [convox.ai/call](https://convox.ai/call).** No sign-up, no app. Allow the microphone, then:
 
-Built for the Sarvam AI Year-End Hackathon, December 25–30, 2026. **Work in progress.**
+- **Alone:** call Basavaraj, an auto driver who speaks only Kannada, Santosh, a delivery agent who
+  speaks only Marathi, or Murugan, who speaks only Tamil. Sarvam 105B plays them. They hear only
+  Convox's translation of you, and their replies come back through the same interpreter.
+- **With someone:** start a call and send them the link. Each of you picks your own language.
+
+Hindi, Kannada, Marathi, Tamil, Telugu, Gujarati, Bengali and English, in any pair. This version
+runs in the browser, not on phone calls.
+
+Built for the Sarvam AI Year-End Hackathon, December 25–30, 2026.
 
 ## It checks itself before it speaks
 
@@ -27,8 +34,9 @@ every translation is checked first:
 4. **Honesty.** If that fails too, both people are told to check the numbers or rephrase.
 
 In a small hand-made test, Prism passed 4 of 4 good translations and caught 3 of 4 bad ones,
-including a dropped "do not" in a medicine warning. It missed the "plate". It lowers the risk; it
-does not remove it.
+including a dropped "do not" in a medicine warning. It missed the "plate", and in Kannada it also
+missed "which floor should *I* come to?" turning into "should *you* come to?", so we changed the
+translator's instructions for that. Checking lowers the risk; it does not remove it.
 
 ## What happens in a turn
 
@@ -42,12 +50,13 @@ microphone ─► pause found ─► Saaras v4 ─► Sarvam 105B ─► Prism c
 | Sarvam product | Used for | Code |
 |---|---|---|
 | Saaras v4 | Speech to text | `transcribe` |
-| Sarvam 105B | Translation | `_translate_105b` |
+| Sarvam 105B | Translation, and playing the other person when you try it alone | `_translate_105b`, `reply` |
 | Sarvam Prism | Is the translation faithful? Which feeling do the words express? | `_doubt`, `feeling` |
 | Mayura | Second translator when the first is not trusted | `_translate_mayura` |
 | Bulbul | The voice, streamed as it is made | `speak` |
 
-All of it is in [`convox/sarvam.py`](convox/sarvam.py).
+All of it is in [`convox/sarvam.py`](convox/sarvam.py). The AI partner is in
+[`convox/partner.py`](convox/partner.py): an ordinary member of the call whose phone is a program.
 
 ## Run it
 
@@ -78,7 +87,8 @@ Tests need no key: `uv run pytest`
 
 ## Limits
 
-- Hindi, Kannada and English so far.
+- Bulbul has no Tamil woman's voice yet, so that choice borrows a Telugu one.
+- The page's own words are in Hindi, Kannada and English; other languages see English there.
 - Turns, not talking over each other: it translates when you pause for 0.7 seconds.
 - Speech is found by loudness, so a noisy street will confuse it.
 - The feeling comes from the words, not from the tone of voice.
@@ -90,7 +100,7 @@ Tests need no key: `uv run pytest`
 ## What existed before the hackathon
 
 Convox is an existing, closed-source product by the same author, and convox.ai is its site. This
-repository is a separate, smaller open-source version written during the hackathon. The pause detector was adapted from the
+repository is a separate, smaller open-source version written during the hackathon. The call page's look comes from convox.ai. The pause detector was adapted from the
 author's MIT-licensed [convox-twilio](https://github.com/rohansx/convox-twilio).
 
 MIT licence.
