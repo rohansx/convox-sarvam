@@ -20,20 +20,24 @@ class Story:
 
 
 STORIES = {
-    "auto": Story(
-        title="Auto",
-        headline="The auto can't find the pickup",
-        stakes="The driver speaks only Kannada. Tell him where you are before he cancels.",
+    "bike": Story(
+        title="Bike taxi",
+        headline="The bike taxi can't find you",
+        stakes=(
+            "The rider speaks only Kannada and knows no Hindi. Tell him where you are, then the "
+            "ride OTP."
+        ),
         name="Basavaraj",
-        role="Driver",
+        role="Bike-taxi rider",
         you="passenger",
         lang="kn-IN",
         voice="man",
-        opener="ಹಲೋ, ನಾನು ಆಟೋ ಡ್ರೈವರ್. ನೀವು ಎಲ್ಲಿದ್ದೀರಾ?",
+        opener="ನಮಸ್ಕಾರ, ನಾನು ಬೈಕ್ ಟ್ಯಾಕ್ಸಿ ರೈಡರ್. ನೀವು ಎಲ್ಲಿದ್ದೀರಾ?",
         persona=(
-            "You drive a white auto and you are on the main road outside the metro station but "
-            "can't see your passenger. Find out exactly where they are standing and how to "
-            "recognise them, then say you'll be there in about 2 minutes."
+            "You ride a bike taxi in Bengaluru. You are on the main road outside the metro "
+            "station but can't see your passenger. First find out which gate they are at. Once "
+            "you know the gate, say you are coming there and ask for the 4-digit ride OTP. "
+            "When you hear it, say the OTP back and that you'll be there in 2 minutes."
         ),
     ),
     "parcel": Story(

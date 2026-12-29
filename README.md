@@ -11,9 +11,10 @@ other in theirs.
 
 **Try it: [convox.ai/call](https://convox.ai/call).** No sign-up, no app. Allow the microphone, then:
 
-- **Alone:** call Basavaraj, an auto driver who speaks only Kannada, Santosh, a delivery agent who
-  speaks only Marathi, or Murugan, who speaks only Tamil. Sarvam 105B plays them. They hear only
-  Convox's translation of you, and their replies come back through the same interpreter.
+- **Alone:** call Basavaraj, a Bengaluru bike-taxi rider who speaks only Kannada, Santosh, a
+  delivery agent who speaks only Marathi, or Murugan, who speaks only Tamil. Sarvam 105B plays
+  them. They hear only Convox's translation of you, and their replies come back through the same
+  interpreter.
 - **With someone:** start a call and send them the link. Each of you picks your own language.
 
 Hindi, Kannada, Marathi, Tamil, Telugu, Gujarati, Bengali and English, in any pair. This version

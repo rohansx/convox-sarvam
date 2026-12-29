@@ -45,7 +45,7 @@ class FakeSarvam:
             raise RuntimeError("Sarvam is down")
         return "किराया 15,000 है"
 
-    async def translate(self, text: str, src: str, tgt: str) -> tuple[str, str]:
+    async def translate(self, text: str, src: str, tgt: str, voice: str) -> tuple[str, str]:
         return f"{tgt}: rent is 50,000", "numbers"
 
     async def feeling(self, text: str) -> str:
@@ -188,7 +188,7 @@ def test_who_is_turned_away(client: TestClient) -> None:
 def test_a_solo_call_is_answered_through_the_interpreter(
     client: TestClient, fake: FakeSarvam
 ) -> None:
-    room = client.post("/call/rooms", json={"story": "auto"}).json()["id"]
+    room = client.post("/call/rooms", json={"story": "bike"}).json()["id"]
     with client.websocket_connect(f"/call/ws/{room}") as me:
         hello(me, "hi-IN")
         assert until(me, "room")["other"] is None
@@ -241,9 +241,9 @@ async def test_the_partner_stays_in_their_language_and_speech_waits_its_turn(
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as http:
         sarvam = Sarvam(http, "key", "m")
-        assert await sarvam.reply(STORIES["auto"], [("them", "ಗೇಟ್ 2")]) == "ಸರಿ"
+        assert await sarvam.reply(STORIES["bike"], [("them", "ಗೇಟ್ 2")]) == "ಸರಿ"
         with pytest.raises(ValueError):
-            await sarvam.reply(STORIES["auto"], [("them", "ಗೇಟ್ 2")])
+            await sarvam.reply(STORIES["bike"], [("them", "ಗೇಟ್ 2")])
         assert [c async for c in sarvam.speak("ಸರಿ", "kn-IN", "man", "neutral")] == [b"\1\2"]
         with pytest.raises(httpx.HTTPStatusError):
             _ = [c async for c in sarvam.speak("ಸರಿ", "kn-IN", "man", "neutral")]
@@ -378,7 +378,12 @@ async def test_a_translation_is_checked_before_it_is_spoken(
         if request.url.path == "/v2/systemone":
             reversed_meaning = body["state"]["translation"] == "उल्टा"  # "upside down"
             return httpx.Response(200, json={"answers": {"ok": {"noul": 1 - reversed_meaning}}})
-        reply = mayura if request.url.path == "/translate" else llm
+        if request.url.path == "/translate":
+            assert body["speaker_gender"] == "Male"
+            reply = mayura
+        else:
+            assert "A man's voice will say it" in body["messages"][0]["content"]
+            reply = llm
         assert reply is not None, "Mayura should not have been asked"
         if isinstance(reply, int):
             return httpx.Response(reply)
@@ -387,12 +392,12 @@ async def test_a_translation_is_checked_before_it_is_spoken(
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as http:
         sarvam = Sarvam(http, "key", "m")
-        assert await sarvam.translate(said, "en-IN", "en-IN") == (said, "")
+        assert await sarvam.translate(said, "en-IN", "en-IN", "man") == (said, "")
         if expected:
-            assert await sarvam.translate(said, "en-IN", "hi-IN") == expected
+            assert await sarvam.translate(said, "en-IN", "hi-IN", "man") == expected
         else:
             with pytest.raises(RuntimeError):
-                await sarvam.translate(said, "en-IN", "hi-IN")
+                await sarvam.translate(said, "en-IN", "hi-IN", "man")
 
 
 async def test_the_call_goes_on_if_the_checker_is_down() -> None:
@@ -402,7 +407,7 @@ async def test_the_call_goes_on_if_the_checker_is_down() -> None:
         return httpx.Response(200, json={"choices": [{"message": {"content": "मदद कीजिए"}}]})
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as http:
-        result = await Sarvam(http, "key", "m").translate("Help me", "en-IN", "hi-IN")
+        result = await Sarvam(http, "key", "m").translate("Help me", "en-IN", "hi-IN", "man")
         assert result == ("मदद कीजिए", "")
 
 

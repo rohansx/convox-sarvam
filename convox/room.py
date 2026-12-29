@@ -21,7 +21,7 @@ EMPTY_SECONDS = 120
 
 class Services(Protocol):
     async def transcribe(self, pcm: bytes, lang: str) -> str: ...
-    async def translate(self, text: str, src: str, tgt: str) -> tuple[str, str]: ...
+    async def translate(self, text: str, src: str, tgt: str, voice: str) -> tuple[str, str]: ...
     async def feeling(self, text: str) -> str: ...
     async def reply(self, story: Story, history: list[tuple[str, str]]) -> str: ...
     def speak(
@@ -160,7 +160,8 @@ class Room:
             return
         await me.tell(type="heard", text=said)
         (translated, doubt), feeling = await asyncio.gather(
-            self._services.translate(said, me.lang, other.lang), self._feeling(said)
+            self._services.translate(said, me.lang, other.lang, me.voice),
+            self._feeling(said),
         )
         caption = {
             "said": said,
