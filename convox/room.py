@@ -17,6 +17,7 @@ log = logging.getLogger("convox")
 
 MAX_WAITING_TURNS = 4  # if Sarvam is that far behind, dropping speech beats a growing delay
 EMPTY_SECONDS = 120
+SOLO_EMPTY_SECONDS = 5  # nobody else is waiting in a solo call
 
 
 class Services(Protocol):
@@ -83,9 +84,9 @@ class Room:
         self.hold_briefly()
         self.members: list[Member] = []
 
-    def hold_briefly(self) -> None:
+    def hold_briefly(self, seconds: float = EMPTY_SECONDS) -> None:
         """Nobody is here: keep the call long enough to arrive or refresh, then free the line."""
-        self.ends_at = min(self._last_moment, time.monotonic() + EMPTY_SECONDS)
+        self.ends_at = min(self._last_moment, time.monotonic() + seconds)
 
     @property
     def expired(self) -> bool:
@@ -108,7 +109,7 @@ class Room:
     async def leave(self, me: Member) -> None:
         self.members = [m for m in self.members if m is not me]
         if not self.members:
-            self.hold_briefly()
+            self.hold_briefly(SOLO_EMPTY_SECONDS if self.story else EMPTY_SECONDS)
         await self._announce()
 
     async def _announce(self) -> None:
