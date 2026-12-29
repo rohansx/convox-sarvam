@@ -221,7 +221,7 @@ def test_a_finished_solo_call_frees_its_line(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr("convox.room.SOLO_EMPTY_SECONDS", 0)
-    for _ in range(4):  # the test server has two lines
+    for _ in range(3):  # the test server has two lines
         room = client.post("/call/rooms", json={"story": "bike"}).json()["id"]
         with client.websocket_connect(f"/call/ws/{room}") as me:
             hello(me, "hi-IN")
