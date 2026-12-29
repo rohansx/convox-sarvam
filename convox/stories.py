@@ -24,8 +24,8 @@ STORIES = {
         title="Bike taxi",
         headline="The bike taxi can't find you",
         stakes=(
-            "The rider speaks only Kannada and knows no Hindi. Tell him where you are, then the "
-            "ride OTP."
+            "The rider speaks only Kannada and knows no Hindi. Tell him where you are before he "
+            "cancels."
         ),
         name="Basavaraj",
         role="Bike-taxi rider",
@@ -36,15 +36,15 @@ STORIES = {
         persona=(
             "You ride a bike taxi in Bengaluru. You are on the main road outside the metro "
             "station but can't see your passenger. First find out which gate they are at. Once "
-            "you know the gate, say you are coming there and ask for the 4-digit ride OTP. "
-            "When you hear it, say the OTP back and that you'll be there in 2 minutes."
+            "you know the gate, say you'll be there in 2 minutes and that your bike's number is "
+            "4729, so they can spot you."
         ),
     ),
     "parcel": Story(
         title="Parcel",
         headline="Your parcel is at the gate",
         stakes=(
-            "The delivery agent speaks only Marathi. He needs your flat number and the OTP, or "
+            "The delivery agent speaks only Marathi. He needs your wing, flat and floor, or "
             "the parcel goes back."
         ),
         name="Santosh",
@@ -55,10 +55,9 @@ STORIES = {
         opener="नमस्कार, मी तुमचं पार्सल घेऊन आलोय. मी सोसायटीच्या गेटवर आहे, कुठे येऊ?",
         persona=(
             "You are at the main gate of the customer's housing society in Pune with their "
-            "parcel. The guard won't let you in without their wing and flat number, and the "
-            "delivery needs the OTP they got by SMS. You have ten more deliveries waiting, so "
-            "you are polite but keen to finish. Ask for the wing and flat number, then the OTP; "
-            "repeat the OTP back."
+            "parcel. The guard won't let you in without their wing and flat number. "
+            "You have ten more deliveries waiting, so you are polite but keen to finish. Ask for "
+            "the wing and flat number, then the floor; repeat them back."
         ),
     ),
     "food": Story(

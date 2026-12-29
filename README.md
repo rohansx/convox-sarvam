@@ -3,7 +3,7 @@
 **Speak your language. Be heard in theirs.**
 
 A delivery rider in Bengaluru speaks Hindi. The customer speaks Kannada. "Gate number 2, third
-floor, OTP 4821" does not survive the call, so the order is late or cancelled, though both of them
+floor, flat 304" does not survive the call, so the order is late or cancelled, though both of them
 wanted it delivered.
 
 Convox is a live interpreter for that call. Each person speaks their own language and hears the
@@ -28,7 +28,7 @@ A wrong translation that sounds confident is worse than none. While building thi
 "Can you help me?" turn into "Can I help you?", and a medicine "tablet" turn into a "plate". So
 every translation is checked first:
 
-1. **Numbers.** Flat numbers, OTPs and prices must survive unchanged, and are highlighted for both people.
+1. **Numbers.** Flat numbers, bike numbers and prices must survive unchanged, and are highlighted for both people.
 2. **Meaning.** Sarvam Prism scores whether the translation is faithful: same meaning, same person
    doing the action, nothing reversed or dropped.
 3. **Second try.** If either check fails, another translator has a go.

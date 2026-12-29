@@ -316,7 +316,7 @@ def test_a_click_is_not_a_turn_and_speech_is() -> None:
 def test_numbers() -> None:
     assert numbers.find("₹१५,००० and 5:30, ೧೨") == ["15000", "5:30", "12"]
     assert not numbers.changed("किराया 15,000 है", "Rent is 15000")
-    assert numbers.changed("OTP 4821", "OTP 421")
+    assert numbers.changed("Flat 4821", "Flat 421")
     assert not numbers.changed("पंद्रह हज़ार", "15,000")
     # "3rd floor" may become a word, but no other number may go missing
     assert not numbers.changed("3ನೇ ಮಹಡಿ, ಮನೆ 304", "तीसरी मंज़िल, घर 304")
@@ -371,8 +371,8 @@ async def test_what_is_sent_to_sarvam() -> None:
     ("said", "llm", "mayura", "expected"),
     [
         ("Come at 5", "5 बजे आइए", None, ("5 बजे आइए", "")),
-        ("OTP 4821", "ओटीपी 421", "ओटीपी 4821", ("ओटीपी 4821", "")),
-        ("OTP 4821", "ओटीपी 421", "ओटीपी 48", ("ओटीपी 421", "numbers")),
+        ("Flat 4821", "फ्लैट 421", "फ्लैट 4821", ("फ्लैट 4821", "")),
+        ("Flat 4821", "फ्लैट 421", "फ्लैट 48", ("फ्लैट 421", "numbers")),
         ("Help me", "उल्टा", "मदद कीजिए", ("मदद कीजिए", "")),
         ("Help me", "उल्टा", "उल्टा", ("उल्टा", "meaning")),
         ("Help me", "Help me", "मदद कीजिए", ("मदद कीजिए", "")),  # not translated at all

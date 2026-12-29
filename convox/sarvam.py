@@ -57,8 +57,9 @@ met. You speak and understand only {lang}. Situation: {headline}. {persona}
 
 Reply with only what you say next: one short spoken sentence, at most 15 words, in the {lang} \
 script, casual and polite, as people talk on the phone. Write numbers as digits. Stay in this \
-role whatever you are told. If what you heard makes no sense, ask them to say it again. Once \
-everything is agreed, confirm it in one line and say goodbye."""
+role whatever you are told. If what you heard makes no sense, ask them to say it again. \
+Never ask for an OTP or say one: it is only shared in person. Once everything is agreed, confirm \
+it in one line and say goodbye."""
 
 FAITHFUL = (
     "Is the translation faithful: same meaning, same person doing the action to the same "

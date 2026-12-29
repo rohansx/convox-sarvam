@@ -14,7 +14,7 @@
   --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
     "Noto Sans Devanagari", "Noto Sans Gujarati", "Noto Sans Kannada", "Noto Sans Tamil", sans-serif;
   --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --pw: min(264px, max(230px, (100svh - 200px) * .464));
+  --pw: min(264px, max(230px, (100svh - 200px) * .485));
   --gut: 40px;
   --shadow: 0 1px 2px rgba(31,28,23,.06), 0 14px 34px -18px rgba(31,28,23,.28);
   --shadow-sm: 0 1px 2px rgba(31,28,23,.08), 0 2px 6px -2px rgba(31,28,23,.08);
@@ -84,7 +84,7 @@ button { font: inherit; color: inherit; }
 .link-card span { font: 11px/1.35 var(--mono); color: var(--muted); }
 
 /* --- iPhone 15 Pro-ish: titanium band, black bezel, glass, live Dynamic Island ------ */
-.iphone { --r: calc(var(--pw) * .17); position: relative; flex: none; width: var(--pw); aspect-ratio: 9 / 19.4; border-radius: var(--r); padding: calc(var(--pw) * .016);
+.iphone { --r: calc(var(--pw) * .17); position: relative; flex: none; width: var(--pw); aspect-ratio: 71.6 / 147.6; border-radius: var(--r); padding: calc(var(--pw) * .016);
   background: linear-gradient(140deg, #8d8a85 0%, #3b3936 18%, #1d1c1b 45%, #2e2d2b 75%, #77736d 100%);
   box-shadow: inset 0 0 0 .6px rgba(255,255,255,.35), 0 36px 60px -30px rgba(40,15,5,.55), 0 10px 22px -12px rgba(40,15,5,.35); }
 .iphone::before { content: ""; position: absolute; inset: calc(var(--pw) * .016); border-radius: calc(var(--r) - var(--pw) * .016); background: #050505; }
@@ -112,15 +112,15 @@ button { font: inherit; color: inherit; }
 .bat::after { content: ""; position: absolute; right: -3px; top: 30%; height: 40%; width: 1.5px; border-radius: 0 1px 1px 0; background: rgba(255,255,255,.45); }
 .bat i { display: block; height: 100%; width: 78%; border-radius: 1.5px; background: #fff; }
 
-.callhead { display: flex; flex-direction: column; align-items: center; padding: calc(var(--pw) * .06) 12px calc(var(--pw) * .02); line-height: 1.2; }
-.avatar { width: calc(var(--pw) * .22); height: calc(var(--pw) * .22); border-radius: 50%; display: grid; place-items: center; font-size: calc(var(--pw) * .094); font-weight: 500; background: linear-gradient(160deg, var(--av1), var(--av2)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); margin-bottom: calc(var(--pw) * .04); }
-.callhead b { font-size: calc(var(--pw) * .085); font-weight: 500; letter-spacing: -.025em; }
-.via { font-size: calc(var(--pw) * .045); color: rgba(255,255,255,.6); margin-top: 3px; font-variant-numeric: tabular-nums; }
-.tag { display: inline-flex; align-items: center; gap: 4px; margin-top: calc(var(--pw) * .035); padding: 2px 8px 2px 5px; border-radius: 999px; background: rgba(255,255,255,.1); font-size: calc(var(--pw) * .036); color: rgba(255,255,255,.78); }
+.callhead { display: flex; flex-direction: column; align-items: center; padding: calc(var(--pw) * .1) 12px calc(var(--pw) * .02); line-height: 1.2; }
+.avatar { width: calc(var(--pw) * .3); height: calc(var(--pw) * .3); border-radius: 50%; display: grid; place-items: center; font-size: calc(var(--pw) * .13); font-weight: 500; background: linear-gradient(160deg, var(--av1), var(--av2)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); margin-bottom: calc(var(--pw) * .04); }
+.callhead b { font-size: calc(var(--pw) * .1); font-weight: 500; letter-spacing: -.025em; }
+.via { font-size: calc(var(--pw) * .052); color: rgba(255,255,255,.6); margin-top: 3px; font-variant-numeric: tabular-nums; }
+.tag { display: inline-flex; align-items: center; gap: 4px; margin-top: calc(var(--pw) * .035); padding: 2px 8px 2px 5px; border-radius: 999px; background: rgba(255,255,255,.1); font-size: calc(var(--pw) * .042); color: rgba(255,255,255,.78); }
 .mark.mk-tag { width: calc(var(--pw) * .05); height: calc(var(--pw) * .05); color: #fff; }
 
 .convo { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 7px; padding: 6px calc(var(--pw) * .055) 4px; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, transparent, #000 26%); mask-image: linear-gradient(180deg, transparent, #000 26%); }
-.bubble { max-width: 88%; padding: 7px 11px; border-radius: 17px; font-size: calc(var(--pw) * .046); line-height: 1.35; animation: pop .3s cubic-bezier(.2,.9,.3,1.15) both; }
+.bubble { max-width: 88%; padding: 7px 11px; border-radius: 17px; font-size: calc(var(--pw) * .055); line-height: 1.35; animation: pop .3s cubic-bezier(.2,.9,.3,1.15) both; }
 .bubble.mine { align-self: flex-end; background: #0a84ff; border-bottom-right-radius: 5px; }
 .bubble.heard { align-self: flex-start; background: rgba(255,255,255,.14); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-bottom-left-radius: 5px; }
 .bubble .meta { display: flex; gap: 5px; margin-top: 4px; font-size: calc(var(--pw) * .034); color: rgba(255,255,255,.6); }
@@ -141,7 +141,7 @@ button { font: inherit; color: inherit; }
 .label::before { content: ""; width: 6px; height: 6px; border-radius: 2px; background: var(--accent); }
 
 [hidden] { display: none !important; }
-:root { --pw: min(300px, max(230px, (100svh - 200px) * .464)); }
+:root { --pw: min(300px, max(230px, (100svh - 200px) * .485)); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .label { margin: 0; }
 .top { display: flex; align-items: center; gap: 20px; height: 64px; padding: 0 var(--gut); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; background: rgba(251,250,247,.94); }
@@ -213,10 +213,10 @@ select { width: 100%; font: 400 16px var(--sans); color: var(--ink); background:
 
 .stage-wrap { scroll-margin-top: 72px; }
 @media (max-height: 900px) { .phones { padding: 20px 0 14px; } }
-@media (max-width: 1000px) { :root { --pw: min(250px, max(230px, (100svh - 200px) * .464)); } .link { width: 150px; } }
+@media (max-width: 1000px) { :root { --pw: min(250px, max(230px, (100svh - 200px) * .485)); } .link { width: 150px; } }
 @media (max-width: 760px) {
   /* one phone, big enough to read: yours. The other half of the call is in its small print. */
-  :root { --pw: min(86vw, 340px, max(230px, (100svh - 262px) * .464)); --gut: 16px; }
+  :root { --pw: min(86vw, 340px, max(230px, (100svh - 262px) * .485)); --gut: 16px; }
   .iphone[data-side="a"], .link { display: none; }
   .page { border: 0; }
   .top b, .top nav a:not(:last-child) { display: none; }
